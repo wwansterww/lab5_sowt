@@ -3,37 +3,84 @@ package com.example.demo.service;
 import com.example.demo.com.example.demo.ApplicationRequest;
 import com.example.demo.com.example.demo.Operators;
 import com.example.demo.repo.ApplicationRequestRepository;
+import com.example.demo.repo.OperatorsRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Transactional
 public class ApplicationRequestService {
-    private final ApplicationRequestRepository repo;
 
-    public ApplicationRequestService(ApplicationRequestRepository repo) {
-        this.repo = repo;
+    private final ApplicationRequestRepository requestRepository;
+    private final OperatorsRepository operatorsRepository;
+
+    public ApplicationRequestService(ApplicationRequestRepository requestRepository,
+                                     OperatorsRepository operatorsRepository) {
+        this.requestRepository = requestRepository;
+        this.operatorsRepository = operatorsRepository;
     }
 
-    public List<ApplicationRequest> getAllRequests(){ return repo.findAll(); }
-    public List<ApplicationRequest> getNewRequests(){ return repo.findAllByHandled(false); }
-    public ApplicationRequest getById(Long id){ return repo.findById(id).orElseThrow(); }
-
-    public ApplicationRequest create(ApplicationRequest r){ r.setId(null); r.setHandled(false); return repo.save(r); }
-
-    public void assignOperators(ApplicationRequest r, List<Operators> ops){
-        if (r.isHandled()) return;
-        r.getOperators().addAll(ops);
-        r.setHandled(true);
-        repo.save(r);
+    public List<ApplicationRequest> getAllRequests() {
+        return requestRepository.findAll();
     }
 
-    public void removeOperator(ApplicationRequest r, Operators op){
-        r.getOperators().remove(op);
-        repo.save(r);
+    public List<ApplicationRequest> findHandled() {
+        return requestRepository.findAllByHandled(true);
     }
 
-    public void delete(Long id){ repo.deleteById(id); }
+    public List<ApplicationRequest> findNew() {
+        return requestRepository.findAllByHandled(false);
+    }
+
+    public ApplicationRequest getById(Long id) {
+        return requestRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Request not found"));
+    }
+
+    public ApplicationRequest create(ApplicationRequest request) {
+        request.setId(null);
+        request.setHandled(false);
+        return requestRepository.save(request);
+    }
+
+    public void markHandled(Long id) {
+        ApplicationRequest req = getById(id);
+        req.setHandled(true);
+        requestRepository.save(req);
+    }
+
+    public void assignOperators(Long requestId, List<Long> operatorIds) {
+        ApplicationRequest req = getById(requestId);
+
+        List<Operators> ops = operatorsRepository.findAllById(operatorIds);
+        Set<Operators> current = req.getOperators();
+        if (current == null) {
+            current = new HashSet<>();
+            req.setOperators(current);
+        }
+        current.addAll(ops);
+
+        req.setHandled(true);
+
+        requestRepository.save(req);
+    }
+
+    public void removeOperators(Long requestId, List<Long> operatorIds) {
+        ApplicationRequest req = getById(requestId);
+        Set<Operators> current = req.getOperators();
+        if (current == null || current.isEmpty()) {
+            return;
+        }
+        List<Operators> toRemove = operatorsRepository.findAllById(operatorIds);
+        current.removeAll(toRemove);
+        requestRepository.save(req);
+    }
+
+    public void delete(Long id) {
+        requestRepository.deleteById(id);
+    }
 }

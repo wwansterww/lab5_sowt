@@ -8,10 +8,19 @@ import java.util.List;
 
 @Service
 public class CoursesService {
-    private final CoursesRepository repo;
 
-    public CoursesService(CoursesRepository repo) { this.repo = repo; }
+    private final CoursesRepository coursesRepository;
 
-    public List<Courses> getAllCourses() { return repo.findAll(); }
-    public Courses getById(Long id){ return repo.findById(id).orElseThrow(); }
+    public CoursesService(CoursesRepository coursesRepository) {
+        this.coursesRepository = coursesRepository;
+    }
+
+    public List<Courses> findAll() {
+        return coursesRepository.findAll();
+    }
+
+    public Courses findById(Long id) {
+        return coursesRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Course not found"));
+    }
 }

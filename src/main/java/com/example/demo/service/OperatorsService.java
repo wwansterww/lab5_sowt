@@ -8,10 +8,19 @@ import java.util.List;
 
 @Service
 public class OperatorsService {
-    private final OperatorsRepository repo;
 
-    public OperatorsService(OperatorsRepository repo) { this.repo = repo; }
+    private final OperatorsRepository operatorsRepository;
 
-    public List<Operators> getAll(){ return repo.findAll(); }
-    public Operators getById(Long id){ return repo.findById(id).orElseThrow(); }
+    public OperatorsService(OperatorsRepository operatorsRepository) {
+        this.operatorsRepository = operatorsRepository;
+    }
+
+    public List<Operators> findAll() {
+        return operatorsRepository.findAll();
+    }
+
+    public Operators findById(Long id) {
+        return operatorsRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Operator not found"));
+    }
 }

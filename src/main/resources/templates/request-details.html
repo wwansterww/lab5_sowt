@@ -3,120 +3,151 @@
 <head>
     <meta charset="UTF-8">
     <title>Заявка</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { font-family: Arial, sans-serif; background:#f0f2f5; margin:0; }
+        .topbar { background:#00694f; color:#fff; padding:14px 30px; font-size:20px; font-weight:bold; }
+        .menu { background:#008c62; padding:8px 30px 10px 30px; }
+        .menu a { color:#fff; margin-right:20px; text-decoration:none; }
+        .page { max-width:650px; margin:25px auto; background:#fff; padding:20px 25px 35px 25px;
+            border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+        .field { margin-bottom:12px; }
+        .field label { display:block; margin-bottom:4px; font-weight:bold; }
+        .field input, .field textarea {
+            width:100%; padding:7px 9px; border:1px solid #b2bec3; border-radius:4px;
+        }
+        .btn { background:#008c62; color:#fff; border:none; padding:7px 14px; border-radius:4px; cursor:pointer; }
+        .btn.red { background:#c0392b; }
+        .btn.gray { background:#6c757d; text-decoration:none; }
+        /* modal */
+        .overlay { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none;
+            justify-content:center; align-items:center; }
+        .modal { background:#fff; width:600px; border-radius:6px; box-shadow:0 2px 25px rgba(0,0,0,.3); }
+        .modal-header { padding:14px 16px; border-bottom:1px solid #ddd; font-weight:bold; }
+        .modal-body { padding:14px 16px; }
+        .modal-footer { padding:14px 16px; border-top:1px solid #ddd; text-align:right; }
+        table { width:100%; border-collapse:collapse; }
+        td, th { border:1px solid #eee; padding:5px 7px; font-size:13px; }
+    </style>
 </head>
-<body class="container py-4">
-
-<a th:href="@{/main}" class="btn btn-outline-secondary btn-sm mb-3">← Назад</a>
-
-<h6 class="text-center text-danger mb-3" th:if="${!req.handled}">
-    *** Новая необработанная заявка ***
-</h6>
-
-<div class="card p-3 shadow-sm">
-    <div class="mb-2">
-        <label class="form-label">ФИО :</label>
-        <input class="form-control" th:value="${req.userName}" disabled>
-    </div>
-
-    <div class="mb-2">
-        <label class="form-label">Курс :</label>
-        <input class="form-control"
-               th:value="${req.course.name} + ' - ' + ${req.course.price} + ' USD'" disabled>
-    </div>
-
-    <div class="mb-2">
-        <label class="form-label">Телефон :</label>
-        <input class="form-control" th:value="${req.phone}" disabled>
-    </div>
-
-    <div class="mb-2">
-        <label class="form-label">Комментарий :</label>
-        <textarea class="form-control" rows="3" th:text="${req.commentary}" disabled></textarea>
-    </div>
-
-    <div class="d-flex gap-2">
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#assignModal"
-                th:if="${!req.handled}">
-            Обработать заявку
-        </button>
-
-        <form th:action="@{'/requests/' + ${req.id} + '/delete'}" method="post">
-            <button class="btn btn-danger"
-                    onclick="return confirm('Удалить заявку?');">Удалить заявку</button>
-        </form>
-    </div>
+<body>
+<div class="topbar">CRM Система</div>
+<div class="menu">
+    <a th:href="@{/main}">Все заявки</a>
 </div>
 
-<h5 class="mt-4">Назначенные операторы</h5>
-<table class="table table-sm align-middle">
-    <thead class="table-light">
-    <tr>
-        <th>Удалить</th>
-        <th>Имя</th>
-        <th>Фамилия</th>
-        <th>Департамент</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:each="op : ${req.operators}">
-        <td style="width:100px">
-            <form th:action="@{'/requests/' + ${req.id} + '/operators/' + ${op.id} + '/delete'}" method="post">
-                <button class="btn btn-sm btn-outline-danger">X</button>
-            </form>
-        </td>
-        <td th:text="${op.name}"></td>
-        <td th:text="${op.surname}"></td>
-        <td th:text="${op.department}"></td>
-    </tr>
-    <tr th:if="${#lists.isEmpty(req.operators)}">
-        <td colspan="4" class="text-muted">Пока никого не назначили.</td>
-    </tr>
-    </tbody>
-</table>
+<div class="page">
+    <p th:if="${!request.handled}" style="color:#c00; font-weight:bold; text-align:center;">
+        *** Новая необработанная заявка ***
+    </p>
 
-<div class="modal fade" id="assignModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <form th:action="@{'/requests/' + ${req.id} + '/assign'}" method="post">
-                <div class="modal-header">
-                    <h6 class="modal-title">Выберите оператора</h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
-                </div>
-                <div class="modal-body">
-                    <table class="table table-sm">
-                        <thead>
-                        <tr>
-                            <th style="width:90px">Выбрать</th>
-                            <th>Имя</th>
-                            <th>Фамилия</th>
-                            <th>Департамент</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="op : ${allOps}">
-                            <td>
-                                <input class="form-check-input" type="checkbox" name="opIds" th:value="${op.id}">
-                            </td>
-                            <td th:text="${op.name}"></td>
-                            <td th:text="${op.surname}"></td>
-                            <td th:text="${op.department}"></td>
-                        </tr>
-                        <tr th:if="${#lists.isEmpty(allOps)}">
-                            <td colspan="4" class="text-muted">В базе нет операторов.</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
-                    <button class="btn btn-primary">Назначить</button>
-                </div>
+    <div class="field">
+        <label>ФИО</label>
+        <input th:value="${request.userName}" readonly>
+    </div>
+    <div class="field">
+        <label>Курс</label>
+        <input th:value="${request.course.name}" readonly>
+    </div>
+    <div class="field">
+        <label>Телефон</label>
+        <input th:value="${request.phone}" readonly>
+    </div>
+    <div class="field">
+        <label>Комментарий</label>
+        <textarea rows="3" readonly th:text="${request.commentary}"></textarea>
+    </div>
+
+    <div style="margin-bottom:15px;">
+        <button class="btn" type="button" onclick="openModal()" th:if="${!request.handled}">Обработать заявку</button>
+
+        <form th:if="${!request.handled}" th:action="@{'/requests/' + ${request.id} + '/handle'}" method="post" style="display:inline;">
+            <button class="btn gray" type="submit">Пометить обработанной</button>
+        </form>
+
+        <form th:action="@{'/requests/' + ${request.id} + '/delete'}" method="post" style="display:inline;">
+            <button class="btn red" type="submit">Удалить</button>
+        </form>
+
+        <a class="btn gray" th:href="@{/main}">Назад</a>
+    </div>
+
+    <h3>Назначенные операторы</h3>
+
+    <form th:action="@{'/requests/' + ${request.id} + '/operators/remove'}" method="post"
+          th:if="${!#lists.isEmpty(request.operators)}">
+        <table style="width:100%; border-collapse: collapse; margin-bottom: 10px;">
+            <tr>
+                <th style="width:40px;">✓</th>
+                <th>Имя</th>
+                <th>Фамилия</th>
+                <th>Департамент</th>
+            </tr>
+            <tr th:each="op : ${request.operators}">
+                <td style="text-align:center;">
+                    <input type="checkbox" name="operatorIds" th:value="${op.id}">
+                </td>
+                <td th:text="${op.name}">Ансар</td>
+                <td th:text="${op.surname}">Икен</td>
+                <td th:text="${op.department}">Продажа</td>
+            </tr>
+        </table>
+        <button class="btn red" type="submit">Удалить выбранных</button>
+    </form>
+
+    <p th:if="${#lists.isEmpty(request.operators)}">Пока не назначены</p>
+
+</div>
+
+<div class="overlay" id="opModal" style="position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;justify-content:center;align-items:center;">
+    <div class="modal" style="background:#fff;width:650px;border-radius:6px;box-shadow:0 2px 25px rgba(0,0,0,.3);">
+        <div class="modal-header" style="padding:14px 16px;border-bottom:1px solid #ddd;font-weight:bold;">
+            Выберите оператора
+        </div>
+        <div class="modal-body" style="padding:14px 16px;">
+            <form id="assignForm"
+                  th:action="@{'/requests/' + ${request.id} + '/assign'}"
+                  method="post">
+                <table style="width:100%;border-collapse:collapse;">
+                    <thead>
+                    <tr>
+                        <th style="width:40px;">✓</th>
+                        <th>Имя</th>
+                        <th>Фамилия</th>
+                        <th>Департамент</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="o : ${operators}">
+                        <td style="text-align:center;">
+                            <input type="checkbox" name="operatorIds" th:value="${o.id}">
+                        </td>
+                        <td th:text="${o.name}">Ансар</td>
+                        <td th:text="${o.surname}">Икен</td>
+                        <td th:text="${o.department}">Продажа</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(operators)}">
+                        <td colspan="4">Нет операторов</td>
+                    </tr>
+                    </tbody>
+                </table>
             </form>
+        </div>
+        <div class="modal-footer" style="padding:14px 16px;border-top:1px solid #ddd;text-align:right;">
+            <button class="btn gray" type="button" onclick="closeModal()">Отмена</button>
+            <button class="btn" type="button" onclick="submitAssign()">Назначить</button>
         </div>
     </div>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function openModal() {
+        document.getElementById('opModal').style.display = 'flex';
+    }
+    function closeModal() {
+        document.getElementById('opModal').style.display = 'none';
+    }
+    function submitAssign() {
+        document.getElementById('assignForm').submit();
+    }
+</script>
 </body>
 </html>
